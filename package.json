@@ -1,6 +1,6 @@
 {
   "name": "@alexgorbatchev/pi-cmux-notify",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "pi package for cmux notifications",
   "scripts": {
     "fix": "bun --bun oxfmt --write .",
