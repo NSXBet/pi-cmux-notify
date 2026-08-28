@@ -96,10 +96,25 @@ function getPackageSettings(settings: unknown): Record<string, unknown> | undefi
   return isRecord(packageSettings) ? packageSettings : undefined;
 }
 
+type LegacySettingsManagerLike = {
+  getGlobalSettings?: () => unknown;
+  getProjectSettings?: () => unknown;
+};
+
 function loadNotifySettings(cwd: string): NotifySettings {
-  const settingsManager = SettingsManager.create(cwd);
-  const globalSettings = getPackageSettings(settingsManager.getGlobalSettings());
-  const projectSettings = getPackageSettings(settingsManager.getProjectSettings());
+  // Upstream Pi exposes a sync SettingsManager with getGlobalSettings()/getProjectSettings().
+  // Forks such as Oh My Pi (OMP) return a Promise<Settings> from SettingsManager.create()
+  // with a different surface, so guard the calls and fall back to defaults when the
+  // legacy settings API is unavailable.
+  let globalSettings: Record<string, unknown> | undefined;
+  let projectSettings: Record<string, unknown> | undefined;
+  try {
+    const settingsManager = SettingsManager.create(cwd) as unknown as LegacySettingsManagerLike;
+    globalSettings = getPackageSettings(settingsManager?.getGlobalSettings?.());
+    projectSettings = getPackageSettings(settingsManager?.getProjectSettings?.());
+  } catch {
+    // Settings surface unavailable; use defaults.
+  }
 
   return {
     level: getNotifyLevel(projectSettings?.level) ?? getNotifyLevel(globalSettings?.level) ?? DEFAULT_NOTIFY_LEVEL,
